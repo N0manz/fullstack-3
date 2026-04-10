@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#4285f4">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Заметки">
+  <title>Заметки (13-17)</title>
+  <link rel="icon" href="/icons/favicon.ico" sizes="16x16" type="image/x-icon">
+  <link rel="stylesheet" href="https://unpkg.com/chota@latest">
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+    }
+
+    /* App Shell шапка */
+    .app-header {
+      background: #4285f4;
+      color: white;
+      padding: 0 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0 0;
+    }
+    .app-header h1 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+
+    /* WS-статус индикатор */
+    .ws-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+    .ws-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ff5252;
+      transition: background 0.3s;
+    }
+    .ws-dot.connected { background: #69f0ae; }
+
+    /* Навигация */
+    .nav-tabs { display: flex; margin-top: 0.5rem; }
+    .nav-tab {
+      flex: 1; padding: 0.65rem 1rem;
+      background: transparent; color: rgba(255,255,255,0.75);
+      border: none; border-bottom: 3px solid transparent;
+      cursor: pointer; font-size: 0.95rem; font-weight: 500;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .nav-tab:hover { color: white; }
+    .nav-tab.active { color: white; border-bottom-color: white; }
+
+    /* Основной контент */
+    #app-content {
+      max-width: 720px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      min-height: 60vh;
+    }
+    .loading-spinner { text-align: center; padding: 3rem; color: #888; }
+
+    /* Офлайн-баннер */
+    #offline-banner {
+      display: none;
+      background: #ff9800; color: white;
+      text-align: center; padding: 0.5rem;
+      font-size: 0.9rem; font-weight: 500;
+    }
+    #offline-banner.visible { display: block; }
+
+    /* Push-кнопки (футер) */
+    .push-footer {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+      padding: 0.6rem 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      z-index: 99;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.07);
+    }
+    .push-footer button {
+      padding: 0.5rem 1.2rem;
+      border: none; border-radius: 20px;
+      font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .push-footer button:hover { opacity: 0.85; }
+    #enable-push  { background: #34a853; color: white; }
+    #disable-push { background: #ea4335; color: white; }
+
+    /* Отступ снизу для контента (чтобы не перекрывал футер) */
+    body { padding-bottom: 60px; }
+
+    /* Toast-уведомления (WebSocket) */
+    .ws-toast {
+      position: fixed; top: 16px; right: 16px;
+      background: #323232; color: white;
+      padding: 0.8rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      z-index: 9999;
+      animation: toastIn 0.3s ease;
+      max-width: 300px;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="offline-banner">⚠️ Нет соединения — приложение работает офлайн</div>
+
+  <!-- APP SHELL -->
+  <header class="app-header">
+    <div class="header-top">
+      <h1>📝 Мои заметки</h1>
+      <div class="ws-indicator">
+        <div class="ws-dot" id="ws-dot"></div>
+        <span id="ws-label">Подключение…</span>
+      </div>
+    </div>
+    <nav class="nav-tabs">
+      <button id="home-btn"  class="nav-tab active">🏠 Главная</button>
+      <button id="about-btn" class="nav-tab">ℹ️ О приложении</button>
+    </nav>
+  </header>
+
+  <!-- ДИНАМИЧЕСКИЙ КОНТЕНТ -->
+  <main id="app-content">
+    <div class="loading-spinner">Загрузка…</div>
+  </main>
+
+  <!-- PUSH-КНОПКИ (Практика 16) -->
+  <footer class="push-footer">
+    <button id="enable-push">🔔 Включить уведомления</button>
+    <button id="disable-push" style="display:none;">🔕 Отключить уведомления</button>
+  </footer>
+
+  <!-- Socket.IO клиент (Практика 16) -->
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

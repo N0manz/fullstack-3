@@ -1,0 +1,102 @@
+<div class="about-content">
+  <style>
+    .about-card {
+      background: white; border-radius: 12px;
+      padding: 1.5rem 2rem; box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      margin-bottom: 1rem;
+    }
+    .about-card h2 { margin: 0 0 0.5rem; font-size: 1.15rem; color: #4285f4; }
+    .about-card p  { color: #555; line-height: 1.6; margin: 0.4rem 0; }
+    .version-badge {
+      display: inline-block; background: #e8f0fe; color: #4285f4;
+      font-size: 0.8rem; font-weight: 600;
+      padding: 0.2rem 0.6rem; border-radius: 20px; margin-bottom: 1rem;
+    }
+    .feature-list { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+    .feature-list li {
+      padding: 0.4rem 0; color: #444;
+      border-bottom: 1px solid #f0f0f0; font-size: 0.95rem;
+    }
+    .feature-list li:last-child { border-bottom: none; }
+    .status-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 0.75rem; margin-top: 0.75rem;
+    }
+    .status-item {
+      background: #f8f9fa; border-radius: 8px;
+      padding: 0.75rem; text-align: center;
+    }
+    .status-icon  { font-size: 1.5rem; }
+    .status-label { font-size: 0.75rem; color: #888; margin-top: 0.2rem; }
+    .status-value { font-size: 0.9rem; font-weight: 600; color: #333; }
+    .ok    { color: #34a853; }
+    .error { color: #ea4335; }
+  </style>
+
+  <div class="about-card">
+    <h2>📝 Мои заметки</h2>
+    <span class="version-badge">Версия 2.0.0</span>
+    <p>PWA-приложение для заметок с офлайн-режимом, WebSocket-уведомлениями и системными push-напоминаниями.</p>
+    <ul class="feature-list">
+      <li>✅ Добавление и удаление заметок</li>
+      <li>✅ Напоминания с выбором даты и времени</li>
+      <li>✅ Хранение в localStorage</li>
+      <li>✅ Офлайн-режим (Service Worker)</li>
+      <li>✅ Web App Manifest — установка как приложение</li>
+      <li>✅ App Shell архитектура</li>
+      <li>✅ WebSocket (Socket.IO) — обновления в реальном времени</li>
+      <li>✅ Push-уведомления (Web Push API)</li>
+      <li>✅ Откладывание напоминания на 5 минут</li>
+    </ul>
+  </div>
+
+
+  </div>
+
+
+
+  <script>
+    // SW статус
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then(reg => {
+        const el = document.getElementById('sw-status-text');
+        el.textContent = (reg && reg.active) ? 'Активен ✓' : 'Не активен';
+        el.className = 'status-value ' + ((reg && reg.active) ? 'ok' : 'error');
+      });
+    } else {
+      document.getElementById('sw-status-text').textContent = 'Не поддерживается';
+    }
+
+    // WS статус через глобальный socket
+    const wsEl = document.getElementById('ws-about-status');
+    if (typeof socket !== 'undefined') {
+      wsEl.textContent = socket.connected ? 'Подключён ✓' : 'Отключён';
+      wsEl.className   = 'status-value ' + (socket.connected ? 'ok' : 'error');
+    } else {
+      wsEl.textContent = 'Н/Д';
+    }
+
+    // Заметки
+    const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+    document.getElementById('notes-saved-count').textContent = notes.length;
+
+    // Сеть
+    const netEl   = document.getElementById('network-status-text');
+    const netIcon = document.getElementById('network-icon');
+    if (navigator.onLine) { netEl.textContent = 'Онлайн'; netIcon.textContent = '🌐'; }
+    else                  { netEl.textContent = 'Офлайн'; netIcon.textContent = '📵'; }
+
+    // Уведомления
+    const notifEl = document.getElementById('notif-status');
+    if ('Notification' in window) {
+      const map = { granted: 'Разрешены ✓', denied: 'Заблокированы', default: 'Не заданы' };
+      notifEl.textContent = map[Notification.permission] || '—';
+      notifEl.className = 'status-value ' + (Notification.permission === 'granted' ? 'ok' : 'error');
+    } else {
+      notifEl.textContent = 'Не поддерживается';
+    }
+
+    // Протокол
+    document.getElementById('protocol-text').textContent = location.protocol.replace(':', '').toUpperCase();
+  </script>
+</div>
